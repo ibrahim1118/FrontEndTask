@@ -1,0 +1,95 @@
+<div class="shell">
+  <aside class="sidebar">
+    <a class="brand" routerLink="/companies" aria-label="Addressary home">
+      <span class="brand-mark">
+        <app-icon name="building" [size]="22" />
+      </span>
+      <span class="brand-copy">
+        <strong>Addressary</strong>
+        <span>Companies &amp; contacts</span>
+      </span>
+    </a>
+
+    <nav class="nav" aria-label="Main navigation">
+      <span class="nav-label">Workspace</span>
+      <a
+        class="nav-link"
+        routerLink="/companies"
+        routerLinkActive="is-active"
+        [routerLinkActiveOptions]="{ exact: true }"
+      >
+        <app-icon name="building" [size]="18" />
+        <span>Companies</span>
+      </a>
+      <a class="nav-link" routerLink="/import" routerLinkActive="is-active">
+        <app-icon name="upload" [size]="18" />
+        <span>Import file</span>
+      </a>
+      <a
+        class="nav-link"
+        routerLink="/companies/new"
+        routerLinkActive="is-active"
+        [routerLinkActiveOptions]="{ exact: true }"
+      >
+        <app-icon name="plus" [size]="18" />
+        <span>Add company</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-note">
+      <span class="note-icon">
+        <app-icon name="shield" [size]="16" />
+      </span>
+      <div>
+        <strong>Company name rule</strong>
+        <p>A digit directly before one of <code>§ ® ™ © ʬ @</code>, like <code>the7™</code>.</p>
+      </div>
+    </div>
+
+    <div class="sidebar-foot">
+      <span class="api-dot" aria-hidden="true"></span>
+      <span>Connected through</span>
+      <code>/api</code>
+    </div>
+  </aside>
+
+  <div class="main">
+    <main class="content">
+      <router-outlet />
+    </main>
+  </div>
+</div>
+
+<div class="toast-stack" aria-live="polite">
+  @for (toast of notifications.toasts(); track toast.id) {
+    <div class="toast" [class]="'toast toast-' + toast.kind" role="status">
+      <span class="toast-icon">
+        @switch (toast.kind) {
+          @case ('success') {
+            <app-icon name="check-circle" [size]="20" />
+          }
+          @case ('error') {
+            <app-icon name="alert-circle" [size]="20" />
+          }
+          @default {
+            <app-icon name="info" [size]="20" />
+          }
+        }
+      </span>
+      <div class="toast-copy">
+        <strong>{{ toast.title }}</strong>
+        @if (toast.message) {
+          <p>{{ toast.message }}</p>
+        }
+      </div>
+      <button
+        type="button"
+        class="toast-close"
+        (click)="notifications.dismiss(toast.id)"
+        aria-label="Dismiss notification"
+      >
+        <app-icon name="x" [size]="16" />
+      </button>
+    </div>
+  }
+</div>

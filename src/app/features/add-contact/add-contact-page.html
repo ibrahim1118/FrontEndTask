@@ -1,0 +1,283 @@
+<section class="page">
+  <a class="back-link" routerLink="/companies">
+    <app-icon name="arrow-left" [size]="16" />
+    Back to companies
+  </a>
+
+  @if (loading()) {
+    <div class="card loading-block" role="status">
+      <span class="spinner"></span>
+      Loading company...
+    </div>
+  } @else if (notFound()) {
+    <div class="card empty-state">
+      <span class="empty-icon">
+        <app-icon name="building" [size]="26" />
+      </span>
+      <h1>Company not found</h1>
+      <p>You can only add a contact to a company that exists in the address book.</p>
+      <div class="empty-actions">
+        <a class="btn btn-primary" routerLink="/companies">Back to companies</a>
+      </div>
+    </div>
+  } @else if (error()) {
+    <div class="alert alert-error" role="alert">
+      <app-icon name="alert-circle" [size]="19" />
+      <div class="alert-copy">
+        <strong>We couldn't load the company</strong>
+        <p>{{ error() }}</p>
+        <button type="button" class="btn btn-secondary btn-sm retry-btn" (click)="retry()">
+          <app-icon name="refresh" [size]="15" />
+          Try again
+        </button>
+      </div>
+    </div>
+  } @else if (company(); as company) {
+    <header class="page-header">
+      <div class="page-heading">
+        <span class="eyebrow">
+          <app-icon name="user-plus" [size]="14" [strokeWidth]="2" />
+          Contacts
+        </span>
+        <h1 class="page-title">Add a contact</h1>
+        <p class="page-subtitle">
+          Save a new person under {{ company.name }}. The contact limit, age rule and phone format
+          are checked before saving.
+        </p>
+      </div>
+    </header>
+
+    <div class="context-card card">
+      <div class="context-main">
+        <span class="monogram">{{ monogram(company.name) }}</span>
+        <div class="context-copy">
+          <span class="context-label">Adding a contact to</span>
+          <strong>{{ company.name }}</strong>
+          <div class="context-badges">
+            <span class="badge" [class.badge-danger]="isFull()" [class.badge-primary]="!isFull()">
+              <app-icon name="users" [size]="13" />
+              {{ company.contacts.length }} / {{ company.maxContacts }} contacts
+            </span>
+            @if (company.maxContactAge !== null) {
+              <span class="badge">
+                <app-icon name="clock" [size]="13" />
+                Max age {{ company.maxContactAge }}
+              </span>
+            } @else {
+              <span class="badge">No age limit</span>
+            }
+          </div>
+        </div>
+      </div>
+      <a class="btn btn-secondary btn-sm" [routerLink]="['/companies', company.id]">
+        View company
+        <app-icon name="arrow-right" [size]="15" />
+      </a>
+    </div>
+
+    <div class="form-layout">
+      <form class="card card-pad contact-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        @if (serverError()) {
+          <div class="alert alert-error" role="alert">
+            <app-icon name="alert-circle" [size]="19" />
+            <div>
+              <strong>The contact was not added</strong>
+              <p>{{ serverError() }}</p>
+            </div>
+          </div>
+        }
+
+        @if (isFull()) {
+          <div class="alert alert-warning" role="status">
+            <app-icon name="alert-circle" [size]="19" />
+            <div>
+              <strong>This company is at its contact limit</strong>
+              <p>
+                It already has {{ company.contacts.length }} of {{ company.maxContacts }} allowed
+                contacts. Delete a contact before adding another one.
+              </p>
+            </div>
+          </div>
+        }
+
+        <div class="form-intro">
+          <h2>Contact details</h2>
+          <p>All three fields are required.</p>
+        </div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label class="field-label" for="contact-name">
+              <span>Contact name <span class="required-mark" aria-hidden="true">*</span></span>
+              <span class="optional-mark">Up to {{ contactNameMaxLength }} characters</span>
+            </label>
+            <input
+              id="contact-name"
+              class="input"
+              [class.is-invalid]="form.controls.name.touched && form.controls.name.invalid"
+              type="text"
+              formControlName="name"
+              autocomplete="name"
+              placeholder="e.g. Layla Hassan"
+            />
+            @if (form.controls.name.touched && form.controls.name.invalid) {
+              <span class="field-error" role="alert">
+                @if (form.controls.name.hasError('required')) {
+                  Contact name is required.
+                } @else if (form.controls.name.hasError('controlCharacters')) {
+                  Tabs and line breaks are not allowed in a contact name.
+                } @else {
+                  Contact name cannot exceed {{ contactNameMaxLength }} characters.
+                }
+              </span>
+            }
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="phone-number">
+              <span>Phone number <span class="required-mark" aria-hidden="true">*</span></span>
+              <span class="optional-mark">7–15 digits</span>
+            </label>
+            <input
+              id="phone-number"
+              class="input"
+              [class.is-invalid]="
+                form.controls.phoneNumber.touched && form.controls.phoneNumber.invalid
+              "
+              type="tel"
+              formControlName="phoneNumber"
+              autocomplete="tel"
+              placeholder="+20 100 555 0199"
+              aria-describedby="phone-number-hint"
+            />
+            @if (form.controls.phoneNumber.touched && form.controls.phoneNumber.invalid) {
+              <span class="field-error" role="alert">
+                @if (form.controls.phoneNumber.hasError('required')) {
+                  Phone number is required.
+                } @else {
+                  Use 7–15 digits. A leading +, spaces, dashes and parentheses are allowed.
+                }
+              </span>
+            } @else {
+              <span id="phone-number-hint" class="field-hint">
+                Digits, spaces, dashes, parentheses and an optional leading + are accepted.
+              </span>
+            }
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="birthday">
+              <span>Birthday <span class="required-mark" aria-hidden="true">*</span></span>
+              @if (agePreview() !== null) {
+                <span class="age-preview">Age today: {{ agePreview() }}</span>
+              }
+            </label>
+            <input
+              id="birthday"
+              class="input"
+              [class.is-invalid]="form.controls.birthday.touched && form.controls.birthday.invalid"
+              type="date"
+              formControlName="birthday"
+              [attr.min]="minimumBirthday()"
+              [attr.max]="today"
+              aria-describedby="birthday-hint"
+            />
+            @if (form.controls.birthday.touched && form.controls.birthday.invalid) {
+              <span class="field-error" role="alert">
+                @if (form.controls.birthday.hasError('required')) {
+                  Birthday is required.
+                } @else if (form.controls.birthday.hasError('dateOnly')) {
+                  Enter a valid birthday.
+                } @else if (form.controls.birthday.hasError('futureDate')) {
+                  Birthday cannot be in the future.
+                } @else {
+                  This contact is older than the company's maximum age of
+                  {{ company.maxContactAge }} years.
+                }
+              </span>
+            } @else {
+              <span id="birthday-hint" class="field-hint">
+                @if (company.maxContactAge !== null) {
+                  Must be {{ company.maxContactAge }} years old or younger and born on or before
+                  today. Allowed range: {{ formatDateOnly(minimumBirthday() ?? today) }} to
+                  {{ formatDateOnly(today) }}.
+                } @else {
+                  Any past or present date. Future birthdays are rejected.
+                }
+              </span>
+            }
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary" [disabled]="submitting() || isFull()">
+            @if (submitting()) {
+              <span class="spinner spinner-light"></span>
+              Saving contact...
+            } @else {
+              <app-icon name="user-plus" [size]="17" />
+              Add contact
+            }
+          </button>
+          <a class="btn btn-secondary" [routerLink]="['/companies', company.id]">Cancel</a>
+        </div>
+      </form>
+
+      <aside class="rules-card card card-pad" aria-labelledby="contact-rules-title">
+        <span class="rules-icon">
+          <app-icon name="shield" [size]="21" />
+        </span>
+        <h2 id="contact-rules-title">Contact rules</h2>
+        <p class="rules-lead">A contact is saved only when every check passes.</p>
+
+        <ol class="rule-list">
+          <li>
+            <strong>Capacity</strong>
+            <p>
+              {{ remainingSlots() }}
+              {{ remainingSlots() === 1 ? 'slot is' : 'slots are' }} available out of
+              {{ company.maxContacts }}. Contacts beyond the limit are rejected.
+            </p>
+          </li>
+          <li>
+            <strong>Age</strong>
+            <p>
+              @if (company.maxContactAge !== null) {
+                Age is measured from the birthday to today. The contact must be
+                {{ company.maxContactAge }} or younger; equality is allowed and future birthdays are
+                rejected.
+              } @else {
+                This company has no age limit, but future birthdays are still rejected.
+              }
+            </p>
+          </li>
+          <li>
+            <strong>Phone format</strong>
+            <p>
+              Use 7 to 15 digits. A single leading <code>+</code>, spaces, dashes and parentheses
+              are allowed.
+            </p>
+          </li>
+          <li>
+            <strong>Name</strong>
+            <p>
+              Required, up to {{ contactNameMaxLength }} characters, with no tabs or line breaks.
+            </p>
+          </li>
+        </ol>
+
+        <div class="examples">
+          <p class="examples-title">Phone examples</p>
+          <div class="example-row example-valid">
+            <app-icon name="check" [size]="15" />
+            <span><code>01012345678</code> and <code>+20 100 555 0199</code> pass</span>
+          </div>
+          <div class="example-row example-invalid">
+            <app-icon name="x" [size]="15" />
+            <span><code>12345</code> and <code>012.345.6789</code> are rejected</span>
+          </div>
+        </div>
+      </aside>
+    </div>
+  }
+</section>

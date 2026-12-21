@@ -1,0 +1,264 @@
+<section class="page">
+  <header class="page-header">
+    <div class="page-heading">
+      <span class="eyebrow">
+        <app-icon name="upload" [size]="14" [strokeWidth]="2" />
+        Bulk load
+      </span>
+      <h1 class="page-title">Import companies</h1>
+      <p class="page-subtitle">
+        Load companies from a double-tab separated .txt file. You can run the same file again at any
+        time: valid new companies are added and existing names are skipped.
+      </p>
+    </div>
+    <div class="page-actions">
+      <a class="btn btn-secondary" routerLink="/companies">
+        <app-icon name="building" [size]="17" />
+        View companies
+      </a>
+    </div>
+  </header>
+
+  <div class="import-layout">
+    <div class="import-main">
+      @if (result(); as result) {
+        <div class="card result-card">
+          <div class="result-head">
+            <span class="result-icon" [class.result-icon-muted]="result.importedCompanies === 0">
+              <app-icon
+                [name]="result.importedCompanies > 0 ? 'check-circle' : 'file-text'"
+                [size]="24"
+              />
+            </span>
+            <div>
+              <span class="eyebrow">Import summary</span>
+              <h2>Import finished</h2>
+              <p>{{ lastFileName() }} was processed by the server.</p>
+            </div>
+          </div>
+
+          <div class="result-stats">
+            <div class="result-stat">
+              <span class="result-stat-label">Lines in file</span>
+              <strong>{{ result.totalLines }}</strong>
+            </div>
+            <div class="result-stat result-stat-good">
+              <span class="result-stat-label">Companies added</span>
+              <strong>{{ result.importedCompanies }}</strong>
+            </div>
+            <div class="result-stat" [class.result-stat-warn]="result.skippedCompanies > 0">
+              <span class="result-stat-label">Duplicates skipped</span>
+              <strong>{{ result.skippedCompanies }}</strong>
+            </div>
+            <div class="result-stat result-stat-good">
+              <span class="result-stat-label">Contacts added</span>
+              <strong>{{ result.importedContacts }}</strong>
+            </div>
+            <div class="result-stat" [class.result-stat-warn]="result.skippedContacts > 0">
+              <span class="result-stat-label">Contacts skipped</span>
+              <strong>{{ result.skippedContacts }}</strong>
+            </div>
+          </div>
+
+          <div class="result-notes">
+            <h3>Import notes</h3>
+            @if (result.messages.length === 0) {
+              <div class="notes-empty">
+                <app-icon name="check-circle" [size]="17" />
+                <span>
+                  @if (result.totalLines === 0) {
+                    No company rows were found in this file. Check that it contains data below the
+                    header.
+                  } @else {
+                    No rows were skipped or flagged.
+                  }
+                </span>
+              </div>
+            } @else {
+              <ul class="notes-list">
+                @for (message of result.messages; track $index) {
+                  <li>
+                    <app-icon name="info" [size]="15" />
+                    <span>{{ message }}</span>
+                  </li>
+                }
+              </ul>
+            }
+          </div>
+
+          <div class="result-actions">
+            <a class="btn btn-primary" routerLink="/companies">
+              View companies
+              <app-icon name="arrow-right" [size]="16" />
+            </a>
+            <button type="button" class="btn btn-secondary" (click)="importAnother()">
+              <app-icon name="upload" [size]="16" />
+              Import another file
+            </button>
+          </div>
+        </div>
+      } @else {
+        <div class="card upload-card">
+          <input
+            #fileInput
+            class="sr-only"
+            type="file"
+            accept=".txt,text/plain"
+            (change)="onFileSelected($event)"
+            aria-label="Choose a companies .txt file"
+          />
+
+          <div
+            class="dropzone"
+            [class.is-dragging]="dragging()"
+            [class.has-file]="selectedFile() !== null"
+            (dragover)="onDragOver($event)"
+            (dragenter)="onDragOver($event)"
+            (dragleave)="onDragLeave($event)"
+            (drop)="onDrop($event)"
+          >
+            @if (selectedFile(); as file) {
+              <div class="file-row">
+                <span class="file-icon">
+                  <app-icon name="file-text" [size]="24" />
+                </span>
+                <div class="file-meta">
+                  <strong>{{ file.name }}</strong>
+                  <span>{{ formatFileSize(file.size) }} · ready to import</span>
+                </div>
+                <button
+                  type="button"
+                  class="icon-btn"
+                  (click)="removeFile()"
+                  [disabled]="importing()"
+                  aria-label="Remove selected file"
+                  title="Remove file"
+                >
+                  <app-icon name="x" [size]="17" />
+                </button>
+              </div>
+            } @else {
+              <span class="drop-icon">
+                <app-icon name="upload" [size]="26" />
+              </span>
+              <h2>Drop your .txt file here</h2>
+              <p>One company per line, fields separated by two consecutive tabs.</p>
+              <button type="button" class="btn btn-secondary" (click)="openFilePicker()">
+                <app-icon name="file-text" [size]="16" />
+                Choose file
+              </button>
+            }
+          </div>
+
+          <div class="upload-body">
+            @if (fileError()) {
+              <div class="alert alert-error" role="alert">
+                <app-icon name="alert-circle" [size]="19" />
+                <div>
+                  <strong>This file can't be used</strong>
+                  <p>{{ fileError() }}</p>
+                </div>
+              </div>
+            }
+
+            @if (error()) {
+              <div class="alert alert-error" role="alert">
+                <app-icon name="alert-circle" [size]="19" />
+                <div>
+                  <strong>The import did not complete</strong>
+                  <p>{{ error() }}</p>
+                </div>
+              </div>
+            }
+
+            <button
+              type="button"
+              class="btn btn-primary import-btn"
+              (click)="importFile()"
+              [disabled]="selectedFile() === null || importing()"
+            >
+              @if (importing()) {
+                <span class="spinner spinner-light"></span>
+                Importing companies...
+              } @else {
+                <app-icon name="upload" [size]="17" />
+                Import companies
+              }
+            </button>
+            <p class="upload-hint">
+              The import is safe to repeat. Company names that already exist are skipped regardless
+              of letter case, and the summary shows every row that was ignored.
+            </p>
+          </div>
+        </div>
+      }
+    </div>
+
+    <aside class="guide-card card card-pad" aria-labelledby="format-title">
+      <span class="guide-icon">
+        <app-icon name="file-text" [size]="21" />
+      </span>
+      <h2 id="format-title">File format</h2>
+      <p class="guide-lead">
+        Each company takes one line. Separate every field with <strong>two tab characters</strong>.
+      </p>
+
+      <div class="format-demo" aria-label="Field order for a company line">
+        <div class="format-row">
+          <span class="field-chip">CompanyName</span>
+          <span class="tab-sep" aria-hidden="true">⇥⇥</span>
+          <span class="field-chip">NumContacts</span>
+          <span class="tab-sep" aria-hidden="true">⇥⇥</span>
+          <span class="field-chip">MaxContactAge</span>
+        </div>
+        <div class="format-more">
+          <span class="format-plus">+</span>
+          <div class="format-row">
+            <span class="field-chip field-chip-optional">ContactName</span>
+            <span class="tab-sep" aria-hidden="true">⇥⇥</span>
+            <span class="field-chip field-chip-optional">Phone</span>
+            <span class="tab-sep" aria-hidden="true">⇥⇥</span>
+            <span class="field-chip field-chip-optional">Birthday</span>
+          </div>
+        </div>
+        <p class="format-caption">Repeat the last three fields for each extra contact.</p>
+      </div>
+
+      <ul class="guide-list">
+        <li>
+          <strong>Naming rule.</strong>
+          Only companies whose name has a digit directly before <code>§</code>, <code>®</code>,
+          <code>™</code>, <code>©</code>, <code>ʬ</code> or <code>@</code> are loaded. Other
+          companies are skipped.
+        </li>
+        <li>
+          <strong>Contacts.</strong>
+          A company may have at most <code>NumContacts</code> contacts. Phone numbers need 7–15
+          digits with an optional leading <code>+</code>, spaces, dashes or parentheses. Birthdays
+          use <code>YYYY-MM-DD</code> and cannot be in the future.
+        </li>
+        <li>
+          <strong>Age limit.</strong>
+          When <code>MaxContactAge</code> is set (0–120), contacts older than that are skipped.
+          Equality is allowed.
+        </li>
+        <li>
+          <strong>Headers and duplicates.</strong>
+          A header row is ignored, and so are company names that already exist in the database.
+        </li>
+      </ul>
+
+      <a
+        class="btn btn-secondary sample-btn"
+        href="sample-companies.txt"
+        download="sample-companies.txt"
+      >
+        <app-icon name="download" [size]="16" />
+        Download sample file
+      </a>
+      <p class="sample-hint">
+        The sample mixes valid and invalid names so you can see skipped rows.
+      </p>
+    </aside>
+  </div>
+</section>

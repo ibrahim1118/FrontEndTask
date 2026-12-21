@@ -1,0 +1,235 @@
+<section class="page">
+  <a class="back-link" routerLink="/companies">
+    <app-icon name="arrow-left" [size]="16" />
+    Back to companies
+  </a>
+
+  <header class="page-header">
+    <div class="page-heading">
+      <span class="eyebrow">
+        <app-icon name="plus" [size]="14" [strokeWidth]="2" />
+        Directory
+      </span>
+      <h1 class="page-title">Add a company</h1>
+      <p class="page-subtitle">
+        Create a company record that follows the address book rules. You can add its contacts right
+        after saving.
+      </p>
+    </div>
+  </header>
+
+  <div class="form-layout">
+    <form class="card card-pad company-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      @if (serverError()) {
+        <div class="alert alert-error" role="alert">
+          <app-icon name="alert-circle" [size]="19" />
+          <div>
+            <strong>The company was not added</strong>
+            <p>{{ serverError() }}</p>
+          </div>
+        </div>
+      }
+
+      <div class="form-intro">
+        <h2>Company details</h2>
+        <p>All fields are validated again by the server before the company is stored.</p>
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label class="field-label" for="company-name">
+            <span>Company name <span class="required-mark" aria-hidden="true">*</span></span>
+          </label>
+          <input
+            id="company-name"
+            class="input"
+            [class.is-invalid]="form.controls.name.touched && form.controls.name.invalid"
+            type="text"
+            formControlName="name"
+            autocomplete="organization"
+            placeholder="e.g. the7™"
+            aria-describedby="company-name-hint"
+          />
+
+          @if (form.controls.name.touched && form.controls.name.invalid) {
+            <span class="field-error" role="alert">
+              @if (form.controls.name.hasError('required')) {
+                Company name is required.
+              } @else if (form.controls.name.hasError('controlCharacters')) {
+                Tabs and line breaks are not allowed in a company name.
+              } @else if (form.controls.name.hasError('maxLength')) {
+                Company name cannot exceed {{ companyNameMaxLength }} characters.
+              } @else {
+                Include one of §, ®, ™, ©, ʬ or @ directly after a digit.
+              }
+            </span>
+          } @else {
+            <span
+              id="company-name-hint"
+              class="name-status"
+              [class]="'name-status status-' + nameStatus()"
+            >
+              @switch (nameStatus()) {
+                @case ('valid') {
+                  <app-icon name="check-circle" [size]="14" />
+                  This name follows the rule.
+                }
+                @case ('too-long') {
+                  <app-icon name="alert-circle" [size]="14" />
+                  Keep the name to 200 characters or fewer.
+                }
+                @case ('invalid-characters') {
+                  <app-icon name="alert-circle" [size]="14" />
+                  Tabs and line breaks are not allowed.
+                }
+                @case ('missing-rule') {
+                  <app-icon name="info" [size]="14" />
+                  Add a digit directly followed by §, ®, ™, ©, ʬ or @.
+                }
+                @default {
+                  <app-icon name="info" [size]="14" />
+                  The name needs a digit directly before one of §, ®, ™, ©, ʬ or @.
+                }
+              }
+            </span>
+          }
+        </div>
+
+        <div class="form-row">
+          <div class="field">
+            <label class="field-label" for="max-contacts">
+              <span>Maximum contacts <span class="required-mark" aria-hidden="true">*</span></span>
+              <span class="optional-mark">{{ maxContactsMin }}–{{ maxContactsMax }}</span>
+            </label>
+            <input
+              id="max-contacts"
+              class="input"
+              [class.is-invalid]="
+                form.controls.maxContacts.touched && form.controls.maxContacts.invalid
+              "
+              type="number"
+              formControlName="maxContacts"
+              min="1"
+              max="100"
+              step="1"
+              inputmode="numeric"
+              aria-describedby="max-contacts-hint"
+            />
+            @if (form.controls.maxContacts.touched && form.controls.maxContacts.invalid) {
+              <span class="field-error" role="alert">
+                @if (form.controls.maxContacts.hasError('integer')) {
+                  Use a whole number.
+                } @else {
+                  Enter a whole number between {{ maxContactsMin }} and {{ maxContactsMax }}.
+                }
+              </span>
+            } @else {
+              <span id="max-contacts-hint" class="field-hint">
+                Number of contacts the company may have at the same time.
+              </span>
+            }
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="max-age">
+              <span>Maximum contact age</span>
+              <span class="optional-mark">Optional</span>
+            </label>
+            <input
+              id="max-age"
+              class="input"
+              [class.is-invalid]="
+                form.controls.maxContactAge.touched && form.controls.maxContactAge.invalid
+              "
+              type="number"
+              formControlName="maxContactAge"
+              min="0"
+              max="120"
+              step="1"
+              inputmode="numeric"
+              placeholder="No limit"
+              aria-describedby="max-age-hint"
+            />
+            @if (form.controls.maxContactAge.touched && form.controls.maxContactAge.invalid) {
+              <span class="field-error" role="alert">
+                @if (form.controls.maxContactAge.hasError('integer')) {
+                  Use a whole number, or leave the field blank.
+                } @else {
+                  Enter a whole number between {{ maxAgeMin }} and {{ maxAgeMax }}, or leave it
+                  blank.
+                }
+              </span>
+            } @else {
+              <span id="max-age-hint" class="field-hint">
+                Leave blank for no age limit. Contacts older than this are rejected.
+              </span>
+            }
+          </div>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary" [disabled]="submitting()">
+          @if (submitting()) {
+            <span class="spinner spinner-light"></span>
+            Saving company...
+          } @else {
+            <app-icon name="plus" [size]="17" />
+            Add company
+          }
+        </button>
+        <button
+          type="button"
+          class="btn btn-secondary"
+          (click)="resetForm()"
+          [disabled]="submitting()"
+        >
+          Clear form
+        </button>
+        <a class="btn btn-ghost" routerLink="/companies">Cancel</a>
+      </div>
+    </form>
+
+    <aside class="rules-card card card-pad" aria-labelledby="rules-title">
+      <span class="rules-icon">
+        <app-icon name="shield" [size]="21" />
+      </span>
+      <h2 id="rules-title">Rules at a glance</h2>
+      <p class="rules-lead">A company is accepted only when all of these checks pass.</p>
+
+      <ol class="rule-list">
+        <li>
+          <strong>Naming rule</strong>
+          <p>
+            The name must contain a digit directly before <code>§</code>, <code>®</code>,
+            <code>™</code>, <code>©</code>, <code>ʬ</code> or <code>@</code>.
+          </p>
+        </li>
+        <li>
+          <strong>Contact limit</strong>
+          <p>Choose how many contacts the company can hold, from 1 to 100.</p>
+        </li>
+        <li>
+          <strong>Age limit</strong>
+          <p>Optionally cap contact age from 0 to 120. Equality is allowed.</p>
+        </li>
+        <li>
+          <strong>Unique names</strong>
+          <p>An existing company name is skipped, regardless of upper or lower case.</p>
+        </li>
+      </ol>
+
+      <div class="examples">
+        <p class="examples-title">Naming examples</p>
+        <div class="example-row example-valid">
+          <app-icon name="check" [size]="15" />
+          <span><code>the7™</code> and <code>Al2ʬageriStore</code> pass</span>
+        </div>
+        <div class="example-row example-invalid">
+          <app-icon name="x" [size]="15" />
+          <span><code>®amyToys</code> and <code>Ja®ir</code> are rejected</span>
+        </div>
+      </div>
+    </aside>
+  </div>
+</section>

@@ -1,0 +1,259 @@
+<section class="page">
+  <a class="back-link" routerLink="/companies">
+    <app-icon name="arrow-left" [size]="16" />
+    Back to companies
+  </a>
+
+  @if (loading()) {
+    <div class="card loading-block" role="status">
+      <span class="spinner"></span>
+      Loading company details...
+    </div>
+  } @else if (notFound()) {
+    <div class="card empty-state">
+      <span class="empty-icon">
+        <app-icon name="building" [size]="26" />
+      </span>
+      <h1>Company not found</h1>
+      <p>This company may have been deleted, or the link is incorrect.</p>
+      <div class="empty-actions">
+        <a class="btn btn-primary" routerLink="/companies">Back to companies</a>
+      </div>
+    </div>
+  } @else if (error()) {
+    <div class="alert alert-error" role="alert">
+      <app-icon name="alert-circle" [size]="19" />
+      <div class="alert-copy">
+        <strong>We couldn't load this company</strong>
+        <p>{{ error() }}</p>
+        <button type="button" class="btn btn-secondary btn-sm retry-btn" (click)="retry()">
+          <app-icon name="refresh" [size]="15" />
+          Try again
+        </button>
+      </div>
+    </div>
+  } @else if (company(); as company) {
+    <div class="hero card">
+      <div class="hero-main">
+        <span class="monogram monogram-lg">{{ monogram(company.name) }}</span>
+        <div class="hero-copy">
+          <span class="eyebrow">
+            <app-icon name="building" [size]="14" [strokeWidth]="2" />
+            Company profile
+          </span>
+          <h1 class="page-title">{{ company.name }}</h1>
+          <div class="hero-badges">
+            <span class="badge" [class.badge-danger]="isFull()" [class.badge-primary]="!isFull()">
+              <app-icon name="users" [size]="13" />
+              {{ company.contacts.length }} / {{ company.maxContacts }} contacts
+            </span>
+            @if (company.maxContactAge !== null) {
+              <span class="badge">
+                <app-icon name="clock" [size]="13" />
+                Max age {{ company.maxContactAge }}
+              </span>
+            } @else {
+              <span class="badge">No age limit</span>
+            }
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-actions">
+        @if (isFull()) {
+          <button
+            type="button"
+            class="btn btn-primary"
+            disabled
+            title="This company has reached its contact limit"
+          >
+            <app-icon name="user-plus" [size]="17" />
+            Add contact
+          </button>
+        } @else {
+          <a class="btn btn-primary" [routerLink]="['/companies', company.id, 'contacts', 'new']">
+            <app-icon name="user-plus" [size]="17" />
+            Add contact
+          </a>
+        }
+        <button
+          type="button"
+          class="btn btn-danger"
+          (click)="deleteCompany()"
+          [disabled]="deletingCompany()"
+        >
+          @if (deletingCompany()) {
+            <span class="spinner spinner-compact spinner-danger"></span>
+            Deleting...
+          } @else {
+            <app-icon name="trash" [size]="16" />
+            Delete company
+          }
+        </button>
+      </div>
+    </div>
+
+    <div class="detail-stats">
+      <div class="detail-stat card">
+        <span class="detail-stat-label">Contact capacity</span>
+        <strong class="detail-stat-value">
+          {{ company.contacts.length }}
+          <span>of {{ company.maxContacts }} used</span>
+        </strong>
+        <div class="capacity" aria-hidden="true">
+          <span [style.width.%]="capacityPercent()" [class.is-full]="isFull()"></span>
+        </div>
+      </div>
+      <div class="detail-stat card">
+        <span class="detail-stat-label">Available slots</span>
+        <strong class="detail-stat-value">
+          {{ remainingSlots() }}
+          <span>{{ remainingSlots() === 1 ? 'contact' : 'contacts' }} remaining</span>
+        </strong>
+        <p class="detail-stat-note">
+          {{
+            isFull()
+              ? 'Delete a contact to free a slot.'
+              : 'New contacts are checked against this limit.'
+          }}
+        </p>
+      </div>
+      <div class="detail-stat card">
+        <span class="detail-stat-label">Maximum contact age</span>
+        <strong class="detail-stat-value">
+          @if (company.maxContactAge !== null) {
+            {{ company.maxContactAge }}
+            <span>years or younger</span>
+          } @else {
+            No limit
+            <span>any age is accepted</span>
+          }
+        </strong>
+        <p class="detail-stat-note">
+          Age is measured from the birthday to today, including equality.
+        </p>
+      </div>
+    </div>
+
+    @if (isFull()) {
+      <div class="alert alert-warning full-notice" role="status">
+        <app-icon name="alert-circle" [size]="19" />
+        <div>
+          <strong>Contact limit reached</strong>
+          <p>
+            {{ company.name }} already has {{ company.contacts.length }} of
+            {{ company.maxContacts }} allowed contacts. Delete a contact before adding another one.
+          </p>
+        </div>
+      </div>
+    }
+
+    <div class="card contacts-card">
+      <div class="contacts-head">
+        <div>
+          <h2>Contacts</h2>
+          <p>
+            {{ company.contacts.length }}
+            {{ company.contacts.length === 1 ? 'person' : 'people' }} saved under this company
+          </p>
+        </div>
+        @if (!isFull() && company.contacts.length > 0) {
+          <a
+            class="btn btn-secondary btn-sm"
+            [routerLink]="['/companies', company.id, 'contacts', 'new']"
+          >
+            <app-icon name="user-plus" [size]="15" />
+            Add contact
+          </a>
+        }
+      </div>
+
+      @if (company.contacts.length === 0) {
+        <div class="empty-state contacts-empty">
+          <span class="empty-icon">
+            <app-icon name="users" [size]="25" />
+          </span>
+          <h3>No contacts yet</h3>
+          <p>
+            @if (company.maxContacts > 0) {
+              Add the first contact for {{ company.name }}. The phone number and birthday are
+              validated on save.
+            } @else {
+              This company was imported with a contact limit of 0, so no contacts can be added.
+            }
+          </p>
+          @if (!isFull()) {
+            <div class="empty-actions">
+              <a
+                class="btn btn-primary"
+                [routerLink]="['/companies', company.id, 'contacts', 'new']"
+              >
+                <app-icon name="user-plus" [size]="17" />
+                Add first contact
+              </a>
+            </div>
+          }
+        </div>
+      } @else {
+        <div class="table-wrap">
+          <table class="contacts-table">
+            <thead>
+              <tr>
+                <th scope="col">Contact</th>
+                <th scope="col">Phone number</th>
+                <th scope="col">Birthday</th>
+                <th scope="col">Age</th>
+                <th scope="col"><span class="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (contact of company.contacts; track contact.id) {
+                <tr [class.is-deleting]="deletingContactId() === contact.id">
+                  <td data-label="Contact">
+                    <div class="contact-cell">
+                      <span class="avatar">{{ monogram(contact.name) }}</span>
+                      <span class="contact-name">{{ contact.name }}</span>
+                    </div>
+                  </td>
+                  <td data-label="Phone number">
+                    <span class="meta-cell mono">{{ contact.phoneNumber }}</span>
+                  </td>
+                  <td data-label="Birthday">
+                    <span class="meta-cell">
+                      <app-icon name="calendar" [size]="14" />
+                      {{ formatDateOnly(contact.birthday) }}
+                    </span>
+                  </td>
+                  <td data-label="Age">
+                    @let age = contactAge(contact.birthday);
+                    @if (age !== null) {
+                      <span class="badge">{{ age }} {{ age === 1 ? 'year' : 'years' }}</span>
+                    } @else {
+                      <span class="muted">—</span>
+                    }
+                  </td>
+                  <td class="actions-cell">
+                    <button
+                      type="button"
+                      class="icon-btn icon-btn-danger"
+                      (click)="deleteContact(contact)"
+                      [disabled]="deletingContactId() === contact.id"
+                      [attr.aria-label]="'Delete contact ' + contact.name"
+                      title="Delete contact"
+                    >
+                      @if (deletingContactId() === contact.id) {
+                        <span class="spinner spinner-compact spinner-danger"></span>
+                      } @else {
+                        <app-icon name="trash" [size]="17" />
+                      }
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  }
+</section>

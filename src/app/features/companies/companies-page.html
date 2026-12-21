@@ -1,0 +1,256 @@
+<section class="page">
+  <header class="page-header">
+    <div class="page-heading">
+      <span class="eyebrow">
+        <app-icon name="building" [size]="14" [strokeWidth]="2" />
+        Address book
+      </span>
+      <h1 class="page-title">Companies</h1>
+      <p class="page-subtitle">
+        Every company that passed the naming rule, together with its contacts, capacity and age
+        limit.
+      </p>
+    </div>
+    <div class="page-actions">
+      <a class="btn btn-secondary" routerLink="/import">
+        <app-icon name="upload" [size]="17" />
+        Import file
+      </a>
+      <a class="btn btn-primary" routerLink="/companies/new">
+        <app-icon name="plus" [size]="17" />
+        Add company
+      </a>
+    </div>
+  </header>
+
+  @if (!loading() && !error()) {
+    <div class="stats-grid">
+      <div class="stat-card card">
+        <span class="stat-icon stat-icon-indigo">
+          <app-icon name="building" [size]="19" />
+        </span>
+        <div>
+          <strong>{{ companies().length }}</strong>
+          <span>{{ companies().length === 1 ? 'Company' : 'Companies' }}</span>
+        </div>
+      </div>
+      <div class="stat-card card">
+        <span class="stat-icon stat-icon-teal">
+          <app-icon name="users" [size]="19" />
+        </span>
+        <div>
+          <strong>{{ totalContacts() }}</strong>
+          <span>{{ totalContacts() === 1 ? 'Contact' : 'Contacts' }} on file</span>
+        </div>
+      </div>
+      <div class="stat-card card">
+        <span class="stat-icon stat-icon-amber">
+          <app-icon name="shield" [size]="19" />
+        </span>
+        <div>
+          <strong>{{ fullCompanies() }}</strong>
+          <span>{{ fullCompanies() === 1 ? 'Company' : 'Companies' }} at capacity</span>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (error()) {
+    <div class="alert alert-error" role="alert">
+      <app-icon name="alert-circle" [size]="19" />
+      <div class="alert-copy">
+        <strong>We couldn't load the companies</strong>
+        <p>{{ error() }}</p>
+        <button type="button" class="btn btn-secondary btn-sm retry-btn" (click)="loadCompanies()">
+          <app-icon name="refresh" [size]="15" />
+          Try again
+        </button>
+      </div>
+    </div>
+  } @else if (loading()) {
+    <div class="company-grid" aria-label="Loading companies">
+      @for (item of [1, 2, 3, 4]; track item) {
+        <div class="company-card card skeleton-card" aria-hidden="true">
+          <div class="skeleton-head">
+            <span class="skeleton skeleton-monogram"></span>
+            <div class="skeleton-lines">
+              <span class="skeleton skeleton-line skeleton-line-title"></span>
+              <span class="skeleton skeleton-line skeleton-line-short"></span>
+            </div>
+          </div>
+          <span class="skeleton skeleton-line skeleton-line-full"></span>
+          <span class="skeleton skeleton-line skeleton-line-full"></span>
+          <span class="skeleton skeleton-line skeleton-line-short"></span>
+        </div>
+      }
+    </div>
+  } @else if (companies().length === 0) {
+    <div class="card empty-state">
+      <span class="empty-icon">
+        <app-icon name="inbox" [size]="26" />
+      </span>
+      <h2>No companies yet</h2>
+      <p>
+        Import a double-tab separated file or add the first company by hand. Only names that follow
+        the naming rule are stored.
+      </p>
+      <div class="empty-actions">
+        <a class="btn btn-primary" routerLink="/import">
+          <app-icon name="upload" [size]="17" />
+          Import a file
+        </a>
+        <a class="btn btn-secondary" routerLink="/companies/new">
+          <app-icon name="plus" [size]="17" />
+          Add company
+        </a>
+      </div>
+    </div>
+  } @else {
+    <div class="toolbar card">
+      <label class="search-box input-with-icon">
+        <span class="sr-only">Search companies and contacts</span>
+        <app-icon name="search" [size]="17" />
+        <input
+          class="input"
+          type="search"
+          placeholder="Search by company, contact name or phone..."
+          [value]="searchTerm()"
+          (input)="updateSearch($event)"
+        />
+      </label>
+      <span class="result-count">
+        Showing <strong>{{ filteredCompanies().length }}</strong> of
+        <strong>{{ companies().length }}</strong>
+      </span>
+      <button
+        type="button"
+        class="icon-btn"
+        (click)="loadCompanies(true)"
+        [disabled]="refreshing()"
+        title="Refresh companies"
+        aria-label="Refresh companies"
+      >
+        @if (refreshing()) {
+          <span class="spinner spinner-compact"></span>
+        } @else {
+          <app-icon name="refresh" [size]="17" />
+        }
+      </button>
+    </div>
+
+    @if (filteredCompanies().length === 0) {
+      <div class="card empty-state">
+        <span class="empty-icon">
+          <app-icon name="search" [size]="25" />
+        </span>
+        <h3>No matches for "{{ searchTerm().trim() }}"</h3>
+        <p>Try a different company name, contact name or phone number.</p>
+        <div class="empty-actions">
+          <button type="button" class="btn btn-secondary" (click)="clearSearch()">
+            Clear search
+          </button>
+        </div>
+      </div>
+    } @else {
+      <div class="company-grid">
+        @for (company of filteredCompanies(); track company.id) {
+          <article class="company-card card" [class.is-deleting]="deletingId() === company.id">
+            <div class="company-head">
+              <span class="monogram">{{ monogram(company.name) }}</span>
+              <div class="company-identity">
+                <h2>
+                  <a [routerLink]="['/companies', company.id]">{{ company.name }}</a>
+                </h2>
+                <div class="company-badges">
+                  <span
+                    class="badge"
+                    [class.badge-danger]="isFull(company)"
+                    [class.badge-success]="!isFull(company) && company.contacts.length > 0"
+                    [class.badge-primary]="company.contacts.length === 0"
+                  >
+                    <app-icon name="users" [size]="13" />
+                    {{ company.contacts.length }} / {{ company.maxContacts }} contacts
+                  </span>
+                  @if (company.maxContactAge !== null) {
+                    <span class="badge">
+                      <app-icon name="clock" [size]="13" />
+                      Max age {{ company.maxContactAge }}
+                    </span>
+                  } @else {
+                    <span class="badge">No age limit</span>
+                  }
+                </div>
+              </div>
+              <button
+                type="button"
+                class="icon-btn icon-btn-danger"
+                (click)="deleteCompany(company)"
+                [disabled]="deletingId() === company.id"
+                [attr.aria-label]="'Delete ' + company.name"
+                title="Delete company"
+              >
+                @if (deletingId() === company.id) {
+                  <span class="spinner spinner-compact spinner-danger"></span>
+                } @else {
+                  <app-icon name="trash" [size]="17" />
+                }
+              </button>
+            </div>
+
+            <div class="capacity" aria-hidden="true">
+              <span
+                [style.width.%]="capacityPercent(company)"
+                [class.is-full]="isFull(company)"
+              ></span>
+            </div>
+
+            <div class="company-body">
+              @if (company.contacts.length === 0) {
+                <div class="no-contacts">
+                  <app-icon name="users" [size]="16" />
+                  <span>No contacts yet.</span>
+                </div>
+              } @else {
+                <ul class="contact-preview">
+                  @for (contact of company.contacts.slice(0, 3); track contact.id) {
+                    <li>
+                      <span class="mini-avatar">{{ monogram(contact.name) }}</span>
+                      <span class="contact-name">{{ contact.name }}</span>
+                      <span class="contact-phone">{{ contact.phoneNumber }}</span>
+                    </li>
+                  }
+                </ul>
+                @if (company.contacts.length > 3) {
+                  <p class="more-contacts">
+                    +{{ company.contacts.length - 3 }} more in this company
+                  </p>
+                }
+              }
+            </div>
+
+            <div class="company-foot">
+              <a class="link" [routerLink]="['/companies', company.id]">
+                View company
+                <app-icon name="arrow-right" [size]="15" />
+              </a>
+              @if (isFull(company)) {
+                <span class="btn btn-secondary btn-sm btn-disabled" aria-disabled="true">
+                  <app-icon name="user-plus" [size]="15" />
+                  Contact limit reached
+                </span>
+              } @else {
+                <a
+                  class="btn btn-secondary btn-sm"
+                  [routerLink]="['/companies', company.id, 'contacts', 'new']"
+                >
+                  <app-icon name="user-plus" [size]="15" />
+                  Add contact
+                </a>
+              }
+            </div>
+          </article>
+        }
+      </div>
+    }
+  }
+</section>

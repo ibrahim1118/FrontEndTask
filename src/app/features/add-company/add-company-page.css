@@ -1,0 +1,211 @@
+.form-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(280px, 0.85fr);
+  align-items: start;
+  gap: 20px;
+}
+
+.company-form {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.form-intro h2 {
+  color: var(--ink);
+  font-size: 1.08rem;
+  font-weight: 720;
+  letter-spacing: -0.015em;
+}
+
+.form-intro p {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+
+.name-status {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 0.79rem;
+  line-height: 1.45;
+}
+
+.name-status app-icon {
+  margin-top: 1px;
+}
+
+.name-status.status-valid {
+  color: var(--success);
+  font-weight: 600;
+}
+
+.name-status.status-too-long,
+.name-status.status-invalid-characters {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.name-status.status-missing-rule {
+  color: var(--warning);
+}
+
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+
+.rules-card {
+  position: sticky;
+  top: 24px;
+  background:
+    radial-gradient(circle at 100% 0%, rgba(59, 76, 202, 0.08), transparent 36%), var(--surface);
+}
+
+.rules-icon {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  margin-bottom: 14px;
+  place-items: center;
+  border-radius: 12px;
+  color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.rules-card h2 {
+  color: var(--ink);
+  font-size: 1.05rem;
+  font-weight: 720;
+  letter-spacing: -0.015em;
+}
+
+.rules-lead {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 0.84rem;
+}
+
+.rule-list {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  margin: 18px 0 0;
+  padding: 0 0 0 21px;
+  counter-reset: rule;
+  list-style: none;
+}
+
+.rule-list li {
+  position: relative;
+  counter-increment: rule;
+}
+
+.rule-list li::before {
+  position: absolute;
+  top: 1px;
+  left: -23px;
+  display: grid;
+  width: 19px;
+  height: 19px;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--primary);
+  background: var(--primary-soft);
+  content: counter(rule);
+  font-size: 0.68rem;
+  font-weight: 750;
+}
+
+.rule-list strong {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+  font-weight: 680;
+}
+
+.rule-list p {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.rule-list code,
+.examples code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  color: var(--ink-soft);
+  background: var(--surface-strong);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+}
+
+.examples {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.examples-title {
+  margin-bottom: 9px;
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 750;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.example-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 5px 0;
+  font-size: 0.78rem;
+  line-height: 1.55;
+}
+
+.example-row app-icon {
+  margin-top: 2px;
+}
+
+.example-valid app-icon {
+  color: var(--success);
+}
+
+.example-invalid app-icon {
+  color: var(--danger);
+}
+
+@media (max-width: 1020px) {
+  .form-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rules-card {
+    position: static;
+    order: -1;
+  }
+
+  .rule-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 24px;
+  }
+}
+
+@media (max-width: 620px) {
+  .rule-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .form-actions .btn {
+    flex: 1 1 auto;
+  }
+}
